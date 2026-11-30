@@ -2,6 +2,14 @@
   const ALLOWED_EXTS = [".jpg", ".jpeg", ".png", ".webp"];
   const MAX_BYTES = 2 * 1024 * 1024;
 
+  function localTodayIso() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + d;
+  }
+
   function setError(input, message) {
     clearError(input);
     if (!message) return;
@@ -86,8 +94,7 @@
           valid = false;
         }
         if (dateField && dateField.value && !isEdit) {
-          const todayStr = new Date().toISOString().slice(0, 10);
-          if (dateField.value < todayStr) {
+          if (dateField.value < localTodayIso()) {
             setError(dateField, "Session date cannot be in the past.");
             valid = false;
           }
@@ -118,8 +125,7 @@
           valid = false;
         }
         if (dateField && dateField.value) {
-          const todayStr = new Date().toISOString().slice(0, 10);
-          if (dateField.value < todayStr) {
+          if (dateField.value < localTodayIso()) {
             setError(dateField, "Preferred date must be today or later.");
             valid = false;
           }
