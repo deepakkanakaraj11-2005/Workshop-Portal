@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Permission Denied | CS Workshop Portal{% endblock %}
+{% block content %}
+<div class="card form-card">
+  <h1>Access Restricted</h1>
+  <p>You do not have permission to modify or delete this workshop record. Only the coordinator who created it or department staff can make changes.</p>
+  <a href="{% url 'workshops:list' %}" class="btn btn-secondary">Back to Workshops</a>
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Submit Workshop Proposal | CS Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Submit a Workshop or Seminar Proposal</h1>
+    <p class="page-sub">Propose a hands-on session, reading group, or guest lecture for the upcoming term.</p>
+  </div>
+</div>
+
+<div class="card form-card">
+  <form method="post" data-validate="proposal">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="{{ form.proposer_name.id_for_label }}">Your Name</label>
+        {{ form.proposer_name }}
+        {{ form.proposer_name.errors }}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.proposer_email.id_for_label }}">Contact Email</label>
+        {{ form.proposer_email }}
+        {{ form.proposer_email.errors }}
+      </div>
+
+      <div class="form-group full">
+        <label for="{{ form.proposed_title.id_for_label }}">Proposed Session Title</label>
+        {{ form.proposed_title }}
+        {{ form.proposed_title.errors }}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.preferred_date.id_for_label }}">Preferred Date</label>
+        {{ form.preferred_date }}
+        {{ form.preferred_date.errors }}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.duration_hours.id_for_label }}">Estimated Duration (hours)</label>
+        {{ form.duration_hours }}
+        {{ form.duration_hours.errors }}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.expected_seats.id_for_label }}">Expected Participants</label>
+        {{ form.expected_seats }}
+        {{ form.expected_seats.errors }}
+      </div>
+
+      <div class="form-group full">
+        <label for="{{ form.abstract.id_for_label }}">Session Abstract &amp; Required Software</label>
+        {{ form.abstract }}
+        {{ form.abstract.errors }}
+      </div>
+    </div>
+
+    <div class="actions-row">
+      <button type="submit" class="btn btn-primary">Submit Proposal</button>
+      <a href="{% url 'workshops:proposals' %}" class="btn btn-secondary">View Submitted Proposals</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

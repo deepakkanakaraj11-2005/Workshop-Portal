@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ workshop.title }} | CS Workshop Portal{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 0.85rem;">
+  <a href="{% url 'workshops:list' %}">&larr; Back to all workshops</a>
+</div>
+
+<div class="card">
+  <div class="badge-row" style="margin-bottom: 0.5rem;">
+    <span class="badge badge-cat">{{ workshop.get_category_display }}</span>
+    {% if workshop.schedule_status == 'today' %}
+      <span class="badge badge-today">Today</span>
+    {% elif workshop.schedule_status == 'upcoming' %}
+      <span class="badge badge-upcoming">Upcoming</span>
+    {% else %}
+      <span class="badge badge-past">Completed</span>
+    {% endif %}
+
+    {% if workshop.is_full %}
+      <span class="badge badge-full">Full</span>
+    {% else %}
+      <span class="badge badge-open">{{ workshop.seats_remaining }} seats available</span>
+    {% endif %}
+  </div>
+
+  <h1 style="margin: 0.25rem 0 0.4rem; color: var(--navy);">{{ workshop.title }}</h1>
+  <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;">
+    Listed by {{ workshop.created_by.get_full_name|default:workshop.created_by.username }} &middot; Updated {{ workshop.updated_at|date:"M d, Y" }}
+  </p>
+
+  <div class="detail-grid">
+    <div class="detail-item">
+      <strong>Speaker</strong>
+      <span>{{ workshop.speaker_name }}</span><br>
+      <small style="color: var(--text-muted);">{{ workshop.speaker_email }}</small>
+    </div>
+    <div class="detail-item">
+      <strong>Date &amp; Time</strong>
+      <span>{{ workshop.session_date|date:"l, M d, Y" }}</span><br>
+      <small style="color: var(--text-muted);">{{ workshop.start_time|time:"H:i" }} &ndash; {{ workshop.end_time|time:"H:i" }} ({{ workshop.duration_hours }} hrs)</small>
+    </div>
+    <div class="detail-item">
+      <strong>Venue</strong>
+      <span>{{ workshop.venue }}</span>
+    </div>
+    <div class="detail-item">
+      <strong>Seat Capacity</strong>
+      <span>{{ workshop.registered_seats }} / {{ workshop.seat_limit }} reserved</span>
+    </div>
+  </div>
+
+  <h2 style="font-size: 1.05rem; margin-bottom: 0.4rem;">Session Overview</h2>
+  <p style="white-space: pre-line; margin-top: 0;">{{ workshop.description }}</p>
+
+  <div class="actions-row" style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+    {% if user.is_authenticated %}
+      {% if workshop.schedule_status != 'past' %}
+        <form method="post" action="{% url 'workshops:toggle_registration' workshop.pk %}" class="inline-form">
+          {% csrf_token %}
+          {% if is_registered %}
+            <button type="submit" class="btn btn-secondary">Cancel Seat Reservation</button>
+          {% elif not workshop.is_full %}
+            <button type="submit" class="btn btn-primary">Reserve a Seat</button>
+          {% else %}
+            <button type="button" class="btn btn-secondary" disabled>Session Full</button>
+          {% endif %}
+        </form>
+      {% endif %}
+
+      {% if can_manage %}
+        <a href="{% url 'workshops:update' workshop.pk %}" class="btn btn-secondary">Edit Workshop</a>
+        <a href="{% url 'workshops:delete' workshop.pk %}" class="btn btn-danger">Delete</a>
+      {% endif %}
+    {% else %}
+      <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-primary">Log in to Reserve Seat</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

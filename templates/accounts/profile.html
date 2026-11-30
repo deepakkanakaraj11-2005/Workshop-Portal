@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Profile &amp; Photo | CS Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Your Profile</h1>
+    <p class="page-sub">Update your contact details or replace your profile photo.</p>
+  </div>
+</div>
+
+<div class="card form-card">
+  <div class="profile-header">
+    {% if profile.avatar %}
+      <img src="{{ profile.avatar.url }}" alt="{{ user.username }} profile photo" class="avatar-lg">
+    {% else %}
+      <span class="avatar-lg avatar-fallback">{{ profile.initials }}</span>
+    {% endif %}
+    <div>
+      <h2 style="margin: 0 0 0.2rem;">{{ user.get_full_name|default:user.username }}</h2>
+      <div style="color: var(--text-muted); font-size: 0.9rem;">
+        @{{ user.username }} &middot; {{ profile.department }}
+      </div>
+      <div style="color: var(--text-muted); font-size: 0.85rem;">
+        {{ user.email }}
+      </div>
+    </div>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" data-validate="profile">
+    {% csrf_token %}
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="{{ user_form.first_name.id_for_label }}">First Name</label>
+        {{ user_form.first_name }}
+        {{ user_form.first_name.errors }}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ user_form.last_name.id_for_label }}">Last Name</label>
+        {{ user_form.last_name }}
+        {{ user_form.last_name.errors }}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ user_form.email.id_for_label }}">Email Address</label>
+        {{ user_form.email }}
+        {{ user_form.email.errors }}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ profile_form.department.id_for_label }}">Department</label>
+        {{ profile_form.department }}
+        {{ profile_form.department.errors }}
+      </div>
+
+      <div class="form-group full">
+        <label for="{{ profile_form.avatar.id_for_label }}">Upload New Profile Photo (JPG, PNG, or WEBP, max 2 MB)</label>
+        {{ profile_form.avatar }}
+        {{ profile_form.avatar.errors }}
+      </div>
+
+      {% if profile.avatar %}
+        <div class="form-group full">
+          <label style="display: flex; align-items: center; gap: 0.5rem; font-weight: 500;">
+            {{ profile_form.clear_avatar }} Remove current profile photo
+          </label>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="actions-row">
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+      <a href="{% url 'workshops:list' %}" class="btn btn-secondary">Back to Workshops</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

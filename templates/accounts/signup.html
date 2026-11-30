@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Register Account | CS Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Participant &amp; Coordinator Registration</h1>
+    <p class="page-sub">Create an account to reserve workshop seats, manage sessions, and track proposals.</p>
+  </div>
+</div>
+
+<div class="card form-card">
+  <form method="post" enctype="multipart/form-data" data-validate="profile">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}
+        {{ form.username.errors }}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.email.id_for_label }}">University / Contact Email</label>
+        {{ form.email }}
+        {{ form.email.errors }}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.first_name.id_for_label }}">First Name</label>
+        {{ form.first_name }}
+        {{ form.first_name.errors }}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.last_name.id_for_label }}">Last Name</label>
+        {{ form.last_name }}
+        {{ form.last_name.errors }}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.department.id_for_label }}">Department</label>
+        {{ form.department }}
+        {{ form.department.errors }}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.avatar.id_for_label }}">Profile Photo</label>
+        {{ form.avatar }}
+        <span class="help-text">{{ form.avatar.help_text }}</span>
+        {{ form.avatar.errors }}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.password1.id_for_label }}">Password</label>
+        {{ form.password1 }}
+        {{ form.password1.errors }}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.password2.id_for_label }}">Confirm Password</label>
+        {{ form.password2 }}
+        {{ form.password2.errors }}
+      </div>
+    </div>
+
+    <div class="actions-row">
+      <button type="submit" class="btn btn-primary">Create Account</button>
+      <a href="{% url 'accounts:login' %}" class="btn btn-secondary">Already registered? Log in</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

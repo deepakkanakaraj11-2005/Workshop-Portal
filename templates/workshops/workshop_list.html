@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Workshops &amp; Seminars | CS Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Department Workshops &amp; Colloquia</h1>
+    <p class="page-sub">
+      {{ upcoming_count }} upcoming session{{ upcoming_count|pluralize }} &middot; {{ total_count }} total recorded in catalog
+    </p>
+  </div>
+  <div class="actions-row">
+    <a href="{% url 'workshops:proposal_submit' %}" class="btn btn-secondary">Propose a Session</a>
+    {% if user.is_authenticated %}
+      <a href="{% url 'workshops:create' %}" class="btn btn-primary">+ Add Workshop</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <form method="get" action="{% url 'workshops:list' %}" class="filter-bar">
+    <div>
+      <label for="id_q">Search</label>
+      <input type="text" id="id_q" name="q" value="{{ query }}" placeholder="Title, speaker, or venue...">
+    </div>
+    <div>
+      <label for="id_category">Format</label>
+      <select id="id_category" name="category">
+        <option value="">All Formats</option>
+        {% for key, label in category_choices %}
+          <option value="{{ key }}" {% if selected_category == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="id_schedule">Schedule</label>
+      <select id="id_schedule" name="schedule">
+        <option value="all" {% if selected_schedule == 'all' %}selected{% endif %}>All Dates</option>
+        <option value="upcoming" {% if selected_schedule == 'upcoming' %}selected{% endif %}>Upcoming Only</option>
+        <option value="past" {% if selected_schedule == 'past' %}selected{% endif %}>Past Sessions</option>
+      </select>
+    </div>
+    <div class="actions-row">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      {% if query or selected_category or selected_schedule != 'all' %}
+        <a href="{% url 'workshops:list' %}" class="btn btn-secondary">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+{% if page_notice %}
+  <div class="alert alert-notice">{{ page_notice }}</div>
+{% endif %}
+
+{% if workshops %}
+  <div class="workshop-grid">
+    {% for workshop in workshops %}
+      <article class="workshop-card {% if workshop.schedule_status == 'past' %}is-past{% endif %}">
+        <div class="workshop-main">
+          <div class="badge-row">
+            <span class="badge badge-cat">{{ workshop.get_category_display }}</span>
+            {% if workshop.schedule_status == 'today' %}
+              <span class="badge badge-today">Today</span>
+            {% elif workshop.schedule_status == 'upcoming' %}
+              <span class="badge badge-upcoming">Upcoming</span>
+            {% else %}
+              <span class="badge badge-past">Completed</span>
+            {% endif %}
+
+            {% if workshop.is_full %}
+              <span class="badge badge-full">Full ({{ workshop.registered_seats }}/{{ workshop.seat_limit }})</span>
+            {% else %}
+              <span class="badge badge-open">{{ workshop.seats_remaining }} seat{{ workshop.seats_remaining|pluralize }} left</span>
+            {% endif %}
+          </div>
+
+          <h2 class="workshop-title">
+            <a href="{% url 'workshops:detail' workshop.pk %}">{{ workshop.title }}</a>
+          </h2>
+
+          <div class="workshop-meta">
+            <span><strong>Speaker:</strong> {{ workshop.speaker_name }}</span>
+            <span><strong>Date:</strong> {{ workshop.session_date|date:"M d, Y" }}</span>
+            <span><strong>Time:</strong> {{ workshop.start_time|time:"H:i" }} ({{ workshop.duration_hours }} hrs)</span>
+            <span><strong>Venue:</strong> {{ workshop.venue }}</span>
+          </div>
+
+          <p style="margin: 0; color: var(--text-muted); font-size: 0.92rem;">
+            {{ workshop.description|truncatewords:26 }}
+          </p>
+        </div>
+
+        <div class="workshop-side">
+          <div style="font-size: 0.82rem; color: var(--text-muted);">
+            Coordinator: {{ workshop.created_by.username }}
+          </div>
+          <a href="{% url 'workshops:detail' workshop.pk %}" class="btn btn-secondary btn-sm">View Details</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <nav class="pagination" aria-label="Workshop catalog pagination">
+      <div style="font-size: 0.88rem; color: var(--text-muted);">
+        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} ({{ page_obj.paginator.count }} total sessions)
+      </div>
+
+      <div class="page-links">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}&q={{ query|urlencode }}&category={{ selected_category|urlencode }}&schedule={{ selected_schedule|urlencode }}">&laquo; Previous</a>
+        {% else %}
+          <span class="disabled">&laquo; Previous</span>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+          {% if num == page_obj.number %}
+            <span class="current">{{ num }}</span>
+          {% else %}
+            <a href="?page={{ num }}&q={{ query|urlencode }}&category={{ selected_category|urlencode }}&schedule={{ selected_schedule|urlencode }}">{{ num }}</a>
+          {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}&q={{ query|urlencode }}&category={{ selected_category|urlencode }}&schedule={{ selected_schedule|urlencode }}">Next &raquo;</a>
+        {% else %}
+          <span class="disabled">Next &raquo;</span>
+        {% endif %}
+      </div>
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="card">
+    <p style="margin: 0;">No workshops matched your current filter. Try clearing the search or adding a new workshop.</p>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Workshop Proposals | CS Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Submitted Workshop Proposals</h1>
+    <p class="page-sub">Recent session ideas submitted by students, faculty, and external speakers.</p>
+  </div>
+  <a href="{% url 'workshops:proposal_submit' %}" class="btn btn-primary">+ Submit Proposal</a>
+</div>
+
+<div class="card" style="padding: 0; overflow-x: auto;">
+  {% if proposals %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Proposer</th>
+          <th>Preferred Date</th>
+          <th>Duration</th>
+          <th>Est. Seats</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for prop in proposals %}
+          <tr>
+            <td>
+              <strong>{{ prop.proposed_title }}</strong>
+              <div style="font-size: 0.82rem; color: var(--text-muted);">{{ prop.abstract|truncatewords:18 }}</div>
+            </td>
+            <td>
+              {{ prop.proposer_name }}<br>
+              <small style="color: var(--text-muted);">{{ prop.proposer_email }}</small>
+            </td>
+            <td>{{ prop.preferred_date|date:"M d, Y" }}</td>
+            <td>{{ prop.duration_hours }} hrs</td>
+            <td>{{ prop.expected_seats }}</td>
+            <td>
+              {% if prop.status == 'approved' %}
+                <span class="badge badge-open">{{ prop.get_status_display }}</span>
+              {% elif prop.status == 'scheduled' %}
+                <span class="badge badge-upcoming">{{ prop.get_status_display }}</span>
+              {% else %}
+                <span class="badge badge-today">{{ prop.get_status_display }}</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div style="padding: 1.25rem;">No proposals have been submitted yet.</div>
+  {% endif %}
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+  <nav class="pagination" aria-label="Proposals pagination">
+    <div style="font-size: 0.88rem; color: var(--text-muted);">
+      Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+    </div>
+    <div class="page-links">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}">&laquo; Previous</a>
+      {% else %}
+        <span class="disabled">&laquo; Previous</span>
+      {% endif %}
+      {% for num in page_obj.paginator.page_range %}
+        {% if num == page_obj.number %}
+          <span class="current">{{ num }}</span>
+        {% else %}
+          <a href="?page={{ num }}">{{ num }}</a>
+        {% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}">Next &raquo;</a>
+      {% else %}
+        <span class="disabled">Next &raquo;</span>
+      {% endif %}
+    </div>
+  </nav>
+{% endif %}
+{% endblock %}

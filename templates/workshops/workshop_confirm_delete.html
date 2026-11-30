@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Delete Workshop | CS Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+  <h1 style="margin-top: 0; color: var(--danger);">Confirm Workshop Deletion</h1>
+  <p>
+    Are you sure you want to remove <strong>{{ workshop.title }}</strong> scheduled for
+    <strong>{{ workshop.session_date|date:"M d, Y" }}</strong> at {{ workshop.venue }}?
+    This action removes {{ workshop.registered_seats }} seat registration{{ workshop.registered_seats|pluralize }} as well.
+  </p>
+
+  <form method="post" class="actions-row">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Yes, Delete Workshop</button>
+    <a href="{% url 'workshops:detail' workshop.pk %}" class="btn btn-secondary">Cancel</a>
+  </form>
+</div>
+{% endblock %}

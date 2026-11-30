@@ -1,0 +1,67 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}CS Department Workshop Portal{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/portal.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="{% url 'workshops:list' %}" class="brand">
+        CS Workshop &amp; Seminar Portal
+        <small>Postgraduate Department of Computer Science</small>
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="{% url 'workshops:list' %}" class="{% if request.resolver_match.url_name == 'list' %}active{% endif %}">Workshops</a>
+        <a href="{% url 'workshops:proposals' %}" class="{% if request.resolver_match.url_name == 'proposals' %}active{% endif %}">Proposals</a>
+        <a href="{% url 'workshops:proposal_submit' %}" class="{% if request.resolver_match.url_name == 'proposal_submit' %}active{% endif %}">Submit Proposal</a>
+
+        {% if user.is_authenticated %}
+          <a href="{% url 'workshops:create' %}" class="{% if request.resolver_match.url_name == 'create' %}active{% endif %}">+ New Workshop</a>
+          <a href="{% url 'accounts:profile' %}" class="nav-user {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+            {% if user.profile.avatar %}
+              <img src="{{ user.profile.avatar.url }}" alt="{{ user.username }} avatar" class="avatar-sm">
+            {% else %}
+              <span class="avatar-sm avatar-fallback">{{ user.profile.initials }}</span>
+            {% endif %}
+            <span>{{ user.username }}</span>
+          </a>
+          <form method="post" action="{% url 'accounts:logout' %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="btn-link-nav">Log out</button>
+          </form>
+        {% else %}
+          <a href="{% url 'accounts:login' %}" class="{% if request.resolver_match.url_name == 'login' %}active{% endif %}">Log in</a>
+          <a href="{% url 'accounts:signup' %}" class="{% if request.resolver_match.url_name == 'signup' %}active{% endif %}">Register</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% if messages %}
+      <ul class="messages">
+        {% for message in messages %}
+          <li class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      Postgraduate Computer Science Department &middot; Academic Workshop &amp; Colloquium Tracker
+    </div>
+  </footer>
+
+  <script src="{% static 'js/validation.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>
