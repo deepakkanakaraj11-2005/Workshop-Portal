@@ -95,6 +95,10 @@ class WorkshopRegistration(models.Model):
         on_delete=models.CASCADE,
         related_name='workshop_registrations',
     )
+    seats_reserved = models.PositiveIntegerField(
+        default=1,
+        validators=[MinValueValidator(1)],
+    )
     registered_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

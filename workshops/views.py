@@ -74,6 +74,11 @@ def workshop_list(request):
 
     upcoming_count = Workshop.objects.filter(session_date__gte=today).count()
     total_count = Workshop.objects.count()
+    reserved_workshop_ids = set()
+    if request.user.is_authenticated:
+        reserved_workshop_ids = set(
+            WorkshopRegistration.objects.filter(participant=request.user).values_list('workshop_id', flat=True)
+        )
 
     return render(
         request,
@@ -88,6 +93,7 @@ def workshop_list(request):
             'page_notice': page_notice,
             'upcoming_count': upcoming_count,
             'total_count': total_count,
+            'reserved_workshop_ids': reserved_workshop_ids,
         },
     )
 
@@ -109,12 +115,12 @@ def my_workshops(request):
 
 def workshop_detail(request, pk):
     workshop = get_object_or_404(Workshop.objects.select_related('created_by'), pk=pk)
-    is_registered = False
+    user_registration = None
     if request.user.is_authenticated:
-        is_registered = WorkshopRegistration.objects.filter(
+        user_registration = WorkshopRegistration.objects.filter(
             workshop=workshop,
             participant=request.user,
-        ).exists()
+        ).first()
 
     return render(
         request,
@@ -122,7 +128,8 @@ def workshop_detail(request, pk):
         {
             'workshop': workshop,
             'can_manage': _can_manage_workshop(request.user, workshop),
-            'is_registered': is_registered,
+            'is_registered': user_registration is not None,
+            'user_registration': user_registration,
         },
     )
 
@@ -190,30 +197,63 @@ def workshop_delete(request, pk):
 @login_required
 @require_POST
 def toggle_registration(request, pk):
+    next_url = request.POST.get('next')
+    redirect_target = next_url if (next_url and next_url.startswith('/')) else None
+
     with transaction.atomic():
         workshop = get_object_or_404(Workshop.objects.select_for_update(), pk=pk)
         if workshop.schedule_status == 'past':
             messages.error(request, 'Registration is closed for completed sessions.')
-            return redirect('workshops:detail', pk=pk)
+            return redirect(redirect_target or 'workshops:detail', pk=pk) if not redirect_target else redirect(redirect_target)
 
         existing = WorkshopRegistration.objects.filter(
             workshop=workshop,
             participant=request.user,
         ).first()
-        if existing:
-            existing.delete()
-            workshop.registered_seats = max(workshop.registered_seats - 1, 0)
-            workshop.save(update_fields=['registered_seats'])
-            messages.info(request, 'Your seat reservation has been cancelled.')
-        else:
-            if workshop.is_full:
-                messages.error(request, 'No seats remaining for this workshop.')
-            else:
-                WorkshopRegistration.objects.create(workshop=workshop, participant=request.user)
-                workshop.registered_seats += 1
-                workshop.save(update_fields=['registered_seats'])
-                messages.success(request, 'Seat reserved! See you at the session.')
+        action = request.POST.get('action', 'reserve')
 
+        if action == 'cancel':
+            if existing:
+                freed = existing.seats_reserved
+                existing.delete()
+                workshop.registered_seats = max(workshop.registered_seats - freed, 0)
+                workshop.save(update_fields=['registered_seats'])
+                messages.info(request, f'Cancelled your reservation ({freed} seat{"s" if freed != 1 else ""}).')
+        else:
+            raw_seats = request.POST.get('seats_count', '1')
+            try:
+                seats_to_book = int(raw_seats)
+            except (ValueError, TypeError):
+                seats_to_book = 0
+
+            if seats_to_book < 1:
+                messages.error(request, 'Please select at least 1 seat to reserve.')
+            elif workshop.is_full:
+                messages.error(request, 'No seats remaining for this workshop.')
+            elif seats_to_book > workshop.seats_remaining:
+                messages.error(
+                    request,
+                    f'Only {workshop.seats_remaining} seat{"s" if workshop.seats_remaining != 1 else ""} available.',
+                )
+            else:
+                if existing:
+                    existing.seats_reserved += seats_to_book
+                    existing.save(update_fields=['seats_reserved'])
+                else:
+                    WorkshopRegistration.objects.create(
+                        workshop=workshop,
+                        participant=request.user,
+                        seats_reserved=seats_to_book,
+                    )
+                workshop.registered_seats += seats_to_book
+                workshop.save(update_fields=['registered_seats'])
+                messages.success(
+                    request,
+                    f'Reserved {seats_to_book} seat{"s" if seats_to_book != 1 else ""} for "{workshop.title}".',
+                )
+
+    if redirect_target:
+        return redirect(redirect_target)
     return redirect('workshops:detail', pk=pk)
 
 

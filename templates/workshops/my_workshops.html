@@ -62,6 +62,7 @@
           <th>Speaker</th>
           <th>Date</th>
           <th>Venue</th>
+          <th>Booked</th>
           <th>Action</th>
         </tr>
       </thead>
@@ -72,6 +73,7 @@
             <td>{{ reg.workshop.speaker_name }}</td>
             <td>{{ reg.workshop.session_date|date:"M d, Y" }}</td>
             <td>{{ reg.workshop.venue }}</td>
+            <td>{{ reg.seats_reserved }} seat{{ reg.seats_reserved|pluralize }}</td>
             <td><a href="{% url 'workshops:detail' reg.workshop.pk %}" class="btn btn-secondary btn-sm">Manage Seat</a></td>
           </tr>
         {% endfor %}

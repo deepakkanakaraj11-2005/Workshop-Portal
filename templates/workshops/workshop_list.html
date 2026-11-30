@@ -68,7 +68,9 @@
               <span class="badge badge-past">Completed</span>
             {% endif %}
 
-            {% if workshop.is_full %}
+            {% if workshop.schedule_status == 'past' %}
+              <span class="badge badge-past">Registration Closed</span>
+            {% elif workshop.is_full %}
               <span class="badge badge-full">Full ({{ workshop.registered_seats }}/{{ workshop.seat_limit }})</span>
             {% else %}
               <span class="badge badge-open">{{ workshop.seats_remaining }} seat{{ workshop.seats_remaining|pluralize }} left</span>
@@ -96,6 +98,20 @@
             Listed by: <strong>{{ workshop.created_by.username }}</strong>
           </div>
           <div class="actions-row" style="justify-content: flex-end;">
+            {% if workshop.schedule_status != 'past' and not workshop.is_full %}
+              {% if user.is_authenticated %}
+                <form method="post" action="{% url 'workshops:toggle_registration' workshop.pk %}" class="inline-form">
+                  {% csrf_token %}
+                  <input type="hidden" name="seats_count" value="1">
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button type="submit" class="btn btn-primary btn-sm">
+                    {% if workshop.pk in reserved_workshop_ids %}+1 Seat{% else %}Reserve Seat{% endif %}
+                  </button>
+                </form>
+              {% else %}
+                <a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary btn-sm">Reserve Seat</a>
+              {% endif %}
+            {% endif %}
             <a href="{% url 'workshops:detail' workshop.pk %}" class="btn btn-secondary btn-sm">View</a>
             {% if user.is_authenticated %}
               {% if user == workshop.created_by or user.is_staff %}

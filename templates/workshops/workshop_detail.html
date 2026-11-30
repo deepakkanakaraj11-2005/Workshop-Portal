@@ -17,10 +17,12 @@
       <span class="badge badge-past">Completed</span>
     {% endif %}
 
-    {% if workshop.is_full %}
+    {% if workshop.schedule_status == 'past' %}
+      <span class="badge badge-past">Registration Closed</span>
+    {% elif workshop.is_full %}
       <span class="badge badge-full">Full</span>
     {% else %}
-      <span class="badge badge-open">{{ workshop.seats_remaining }} seats available</span>
+      <span class="badge badge-open">{{ workshop.seats_remaining }} seat{{ workshop.seats_remaining|pluralize }} available</span>
     {% endif %}
   </div>
 
@@ -46,7 +48,7 @@
     </div>
     <div class="detail-item">
       <strong>Seat Capacity</strong>
-      <span>{{ workshop.registered_seats }} / {{ workshop.seat_limit }} reserved</span>
+      <span>{{ workshop.registered_seats }} / {{ workshop.seat_limit }} reserved ({{ workshop.seats_remaining }} left)</span>
     </div>
   </div>
 
@@ -57,16 +59,38 @@
     <div class="actions-row">
       {% if user.is_authenticated %}
         {% if workshop.schedule_status != 'past' %}
-          <form method="post" action="{% url 'workshops:toggle_registration' workshop.pk %}" class="inline-form">
-            {% csrf_token %}
-            {% if is_registered %}
-              <button type="submit" class="btn btn-secondary">Cancel Seat Reservation</button>
-            {% elif not workshop.is_full %}
-              <button type="submit" class="btn btn-primary">Reserve a Seat</button>
-            {% else %}
-              <button type="button" class="btn btn-secondary" disabled>Session Full</button>
-            {% endif %}
-          </form>
+          {% if not workshop.is_full %}
+            <form method="post" action="{% url 'workshops:toggle_registration' workshop.pk %}" class="actions-row" style="gap: 0.45rem;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="reserve">
+              <label for="id_seats_count" style="margin: 0; font-size: 0.85rem; white-space: nowrap;">Seats:</label>
+              <input
+                type="number"
+                id="id_seats_count"
+                name="seats_count"
+                value="1"
+                min="1"
+                max="{{ workshop.seats_remaining }}"
+                style="width: 72px; padding: 0.38rem 0.5rem;"
+                required
+              >
+              <button type="submit" class="btn btn-primary">Reserve Seat(s)</button>
+            </form>
+          {% else %}
+            <button type="button" class="btn btn-secondary" disabled>Session Full</button>
+          {% endif %}
+
+          {% if is_registered %}
+            <form method="post" action="{% url 'workshops:toggle_registration' workshop.pk %}" class="inline-form">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="cancel">
+              <button type="submit" class="btn btn-secondary">
+                Cancel My Reservation ({{ user_registration.seats_reserved }} seat{{ user_registration.seats_reserved|pluralize }})
+              </button>
+            </form>
+          {% endif %}
+        {% else %}
+          <span class="badge badge-past">Session Completed &mdash; Registration Closed</span>
         {% endif %}
 
         {% if can_manage %}
@@ -74,7 +98,11 @@
           <a href="{% url 'workshops:delete' workshop.pk %}" class="btn btn-danger">Delete</a>
         {% endif %}
       {% else %}
-        <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-primary">Log in to Reserve Seat</a>
+        {% if workshop.schedule_status != 'past' and not workshop.is_full %}
+          <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-primary">Log in to Reserve Seats</a>
+        {% elif workshop.is_full %}
+          <button type="button" class="btn btn-secondary" disabled>Session Full</button>
+        {% endif %}
       {% endif %}
     </div>
 

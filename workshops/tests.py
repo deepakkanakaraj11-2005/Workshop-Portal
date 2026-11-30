@@ -208,3 +208,49 @@ class WorkshopPortalTests(TestCase):
         )
         self.assertRedirects(del_resp, reverse('workshops:admin_dashboard'))
         self.assertFalse(Workshop.objects.filter(pk=ws.pk).exists())
+
+    def test_reserve_all_available_seats_and_cancel(self):
+        ws = Workshop.objects.create(
+            title='Seat Capacity Booking Test',
+            category='workshop',
+            speaker_name='Dr. Test',
+            speaker_email='test@cs.campus.edu',
+            session_date=self.future_date,
+            start_time=time(10, 0),
+            duration_hours=Decimal('2.0'),
+            venue='Lab 101',
+            seat_limit=5,
+            registered_seats=2,
+            description='Testing multi-seat reservation up to total capacity.',
+            created_by=self.owner,
+        )
+        self.client.force_login(self.other)
+
+        # Cannot exceed remaining 3 seats
+        over = self.client.post(
+            reverse('workshops:toggle_registration', args=[ws.pk]),
+            {'action': 'reserve', 'seats_count': 4},
+        )
+        self.assertRedirects(over, reverse('workshops:detail', args=[ws.pk]))
+        ws.refresh_from_db()
+        self.assertEqual(ws.registered_seats, 2)
+
+        # Book all 3 remaining seats
+        ok = self.client.post(
+            reverse('workshops:toggle_registration', args=[ws.pk]),
+            {'action': 'reserve', 'seats_count': 3},
+        )
+        self.assertRedirects(ok, reverse('workshops:detail', args=[ws.pk]))
+        ws.refresh_from_db()
+        self.assertEqual(ws.registered_seats, 5)
+        self.assertTrue(ws.is_full)
+
+        # Cancel frees all 3 reserved seats back
+        cancel = self.client.post(
+            reverse('workshops:toggle_registration', args=[ws.pk]),
+            {'action': 'cancel'},
+        )
+        self.assertRedirects(cancel, reverse('workshops:detail', args=[ws.pk]))
+        ws.refresh_from_db()
+        self.assertEqual(ws.registered_seats, 2)
+        self.assertFalse(ws.is_full)
