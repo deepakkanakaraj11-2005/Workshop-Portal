@@ -92,10 +92,18 @@
         </div>
 
         <div class="workshop-side">
-          <div style="font-size: 0.82rem; color: var(--text-muted);">
-            Coordinator: {{ workshop.created_by.username }}
+          <div style="font-size: 0.82rem; color: var(--text-muted); text-align: right;">
+            Listed by: <strong>{{ workshop.created_by.username }}</strong>
           </div>
-          <a href="{% url 'workshops:detail' workshop.pk %}" class="btn btn-secondary btn-sm">View Details</a>
+          <div class="actions-row" style="justify-content: flex-end;">
+            <a href="{% url 'workshops:detail' workshop.pk %}" class="btn btn-secondary btn-sm">View</a>
+            {% if user.is_authenticated %}
+              {% if user == workshop.created_by or user.is_staff %}
+                <a href="{% url 'workshops:update' workshop.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                <a href="{% url 'workshops:delete' workshop.pk %}" class="btn btn-danger btn-sm">Delete</a>
+              {% endif %}
+            {% endif %}
+          </div>
         </div>
       </article>
     {% endfor %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}My Workshops | CS Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>My Workshops &amp; Seat Reservations</h1>
+    <p class="page-sub">Create, edit, or delete sessions you manage, and view workshops you registered to attend.</p>
+  </div>
+  <a href="{% url 'workshops:create' %}" class="btn btn-primary">+ Create Workshop</a>
+</div>
+
+<div class="card" style="padding: 0; overflow-x: auto;">
+  <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);">
+    <h2 style="margin: 0; font-size: 1.08rem; color: var(--navy);">Workshops Created by You ({{ workshops|length }})</h2>
+  </div>
+  {% if workshops %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Date &amp; Time</th>
+          <th>Venue</th>
+          <th>Seats</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ws in workshops %}
+          <tr>
+            <td><a href="{% url 'workshops:detail' ws.pk %}"><strong>{{ ws.title }}</strong></a></td>
+            <td>{{ ws.session_date|date:"M d, Y" }} &middot; {{ ws.start_time|time:"H:i" }}</td>
+            <td>{{ ws.venue }}</td>
+            <td>{{ ws.registered_seats }} / {{ ws.seat_limit }}</td>
+            <td>
+              <div class="table-actions">
+                <a href="{% url 'workshops:detail' ws.pk %}" class="btn btn-secondary btn-sm">View</a>
+                <a href="{% url 'workshops:update' ws.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                <a href="{% url 'workshops:delete' ws.pk %}" class="btn btn-danger btn-sm">Delete</a>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div style="padding: 1.25rem;">
+      You haven't created any workshops yet. Click <strong>+ Create Workshop</strong> above to publish one.
+    </div>
+  {% endif %}
+</div>
+
+<div class="card" style="padding: 0; overflow-x: auto;">
+  <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);">
+    <h2 style="margin: 0; font-size: 1.08rem; color: var(--navy);">Your Reserved Seats ({{ registrations|length }})</h2>
+  </div>
+  {% if registrations %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Workshop</th>
+          <th>Speaker</th>
+          <th>Date</th>
+          <th>Venue</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for reg in registrations %}
+          <tr>
+            <td><a href="{% url 'workshops:detail' reg.workshop.pk %}"><strong>{{ reg.workshop.title }}</strong></a></td>
+            <td>{{ reg.workshop.speaker_name }}</td>
+            <td>{{ reg.workshop.session_date|date:"M d, Y" }}</td>
+            <td>{{ reg.workshop.venue }}</td>
+            <td><a href="{% url 'workshops:detail' reg.workshop.pk %}" class="btn btn-secondary btn-sm">Manage Seat</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div style="padding: 1.25rem;">You have not reserved a seat in any upcoming workshops yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

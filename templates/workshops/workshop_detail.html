@@ -51,29 +51,37 @@
   </div>
 
   <h2 style="font-size: 1.05rem; margin-bottom: 0.4rem;">Session Overview</h2>
-  <p style="white-space: pre-line; margin-top: 0;">{{ workshop.description }}</p>
+  <p style="white-space: pre-line; margin: 0;">{{ workshop.description }}</p>
 
-  <div class="actions-row" style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border);">
-    {% if user.is_authenticated %}
-      {% if workshop.schedule_status != 'past' %}
-        <form method="post" action="{% url 'workshops:toggle_registration' workshop.pk %}" class="inline-form">
-          {% csrf_token %}
-          {% if is_registered %}
-            <button type="submit" class="btn btn-secondary">Cancel Seat Reservation</button>
-          {% elif not workshop.is_full %}
-            <button type="submit" class="btn btn-primary">Reserve a Seat</button>
-          {% else %}
-            <button type="button" class="btn btn-secondary" disabled>Session Full</button>
-          {% endif %}
-        </form>
-      {% endif %}
+  <div class="actions-row" style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); justify-content: space-between;">
+    <div class="actions-row">
+      {% if user.is_authenticated %}
+        {% if workshop.schedule_status != 'past' %}
+          <form method="post" action="{% url 'workshops:toggle_registration' workshop.pk %}" class="inline-form">
+            {% csrf_token %}
+            {% if is_registered %}
+              <button type="submit" class="btn btn-secondary">Cancel Seat Reservation</button>
+            {% elif not workshop.is_full %}
+              <button type="submit" class="btn btn-primary">Reserve a Seat</button>
+            {% else %}
+              <button type="button" class="btn btn-secondary" disabled>Session Full</button>
+            {% endif %}
+          </form>
+        {% endif %}
 
-      {% if can_manage %}
-        <a href="{% url 'workshops:update' workshop.pk %}" class="btn btn-secondary">Edit Workshop</a>
-        <a href="{% url 'workshops:delete' workshop.pk %}" class="btn btn-danger">Delete</a>
+        {% if can_manage %}
+          <a href="{% url 'workshops:update' workshop.pk %}" class="btn btn-secondary">Edit Workshop</a>
+          <a href="{% url 'workshops:delete' workshop.pk %}" class="btn btn-danger">Delete</a>
+        {% endif %}
+      {% else %}
+        <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-primary">Log in to Reserve Seat</a>
       {% endif %}
-    {% else %}
-      <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-primary">Log in to Reserve Seat</a>
+    </div>
+
+    {% if user.is_authenticated and not can_manage %}
+      <span style="font-size: 0.84rem; color: var(--text-muted);">
+        Edit/Delete available to creator ({{ workshop.created_by.username }}) or Admin.
+      </span>
     {% endif %}
   </div>
 </div>

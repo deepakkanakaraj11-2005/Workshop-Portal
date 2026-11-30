@@ -22,7 +22,7 @@ class UserProfile(models.Model):
 
     @property
     def initials(self):
-        first = (self.user.first_name or self.user.username[:1]).upper()
+        first = (self.user.first_name[:1] or self.user.username[:1]).upper()
         last = (self.user.last_name[:1] if self.user.last_name else '').upper()
         return f'{first}{last}' or 'U'
 

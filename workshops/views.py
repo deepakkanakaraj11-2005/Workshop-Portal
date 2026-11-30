@@ -1,5 +1,9 @@
+from functools import wraps
+
 from django.contrib import messages
+from django.contrib.auth import authenticate, login
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db import transaction
@@ -14,6 +18,17 @@ from .models import Workshop, WorkshopProposal, WorkshopRegistration
 
 def _can_manage_workshop(user, workshop):
     return user.is_authenticated and (workshop.created_by_id == user.id or user.is_staff)
+
+
+def staff_required(view_func):
+    @wraps(view_func)
+    def _wrapped(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect(f'/manage/login/?next={request.path}')
+        if not (request.user.is_staff or request.user.is_superuser):
+            raise PermissionDenied('Admin or coordinator access is required.')
+        return view_func(request, *args, **kwargs)
+    return _wrapped
 
 
 def workshop_list(request):
@@ -74,6 +89,21 @@ def workshop_list(request):
             'upcoming_count': upcoming_count,
             'total_count': total_count,
         },
+    )
+
+
+@login_required
+def my_workshops(request):
+    workshops = Workshop.objects.filter(created_by=request.user).order_by('session_date', 'start_time')
+    registrations = (
+        WorkshopRegistration.objects.select_related('workshop')
+        .filter(participant=request.user)
+        .order_by('workshop__session_date')
+    )
+    return render(
+        request,
+        'workshops/my_workshops.html',
+        {'workshops': workshops, 'registrations': registrations},
     )
 
 
@@ -149,6 +179,9 @@ def workshop_delete(request, pk):
         title = workshop.title
         workshop.delete()
         messages.success(request, f'Workshop "{title}" was deleted.')
+        next_url = request.POST.get('next')
+        if next_url and next_url.startswith('/'):
+            return redirect(next_url)
         return redirect('workshops:list')
 
     return render(request, 'workshops/workshop_confirm_delete.html', {'workshop': workshop})
@@ -217,3 +250,100 @@ def proposal_list(request):
         'workshops/proposal_list.html',
         {'page_obj': page_obj, 'proposals': page_obj.object_list},
     )
+
+
+def admin_login_view(request):
+    if request.user.is_authenticated and (request.user.is_staff or request.user.is_superuser):
+        return redirect('workshops:admin_dashboard')
+
+    error_msg = None
+    if request.method == 'POST':
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
+        user = authenticate(request, username=username, password=password)
+        if user is None:
+            error_msg = 'Invalid admin username or password.'
+        elif not (user.is_staff or user.is_superuser):
+            error_msg = 'This account does not have Admin/Coordinator privileges.'
+        else:
+            login(request, user)
+            messages.success(request, f'Signed in to Admin Console as {user.username}.')
+            next_url = request.GET.get('next') or request.POST.get('next')
+            if next_url and next_url.startswith('/'):
+                return redirect(next_url)
+            return redirect('workshops:admin_dashboard')
+
+    return render(request, 'workshops/admin_login.html', {'error_msg': error_msg})
+
+
+@staff_required
+def admin_dashboard(request):
+    today = timezone.localdate()
+    workshops = Workshop.objects.select_related('created_by').all()
+    proposals = WorkshopProposal.objects.select_related('submitted_by').all()
+    users = User.objects.select_related('profile').order_by('-is_superuser', '-is_staff', 'username')
+
+    stats = {
+        'total_workshops': workshops.count(),
+        'upcoming_workshops': workshops.filter(session_date__gte=today).count(),
+        'pending_proposals': proposals.filter(status='pending').count(),
+        'total_users': users.count(),
+    }
+
+    return render(
+        request,
+        'workshops/admin_dashboard.html',
+        {
+            'workshops': workshops,
+            'proposals': proposals,
+            'users': users,
+            'stats': stats,
+        },
+    )
+
+
+@staff_required
+@require_POST
+def admin_proposal_action(request, pk):
+    proposal = get_object_or_404(WorkshopProposal, pk=pk)
+    action = request.POST.get('action')
+    if action == 'approve':
+        proposal.status = 'approved'
+        proposal.save(update_fields=['status'])
+        messages.success(request, f'Approved proposal "{proposal.proposed_title}".')
+    elif action == 'schedule':
+        proposal.status = 'scheduled'
+        proposal.save(update_fields=['status'])
+        messages.success(request, f'Marked "{proposal.proposed_title}" as Scheduled.')
+    elif action == 'delete':
+        title = proposal.proposed_title
+        proposal.delete()
+        messages.success(request, f'Deleted proposal "{title}".')
+    return redirect('workshops:admin_dashboard')
+
+
+@staff_required
+@require_POST
+def admin_user_action(request, user_id):
+    target_user = get_object_or_404(User, pk=user_id)
+    action = request.POST.get('action')
+
+    if target_user == request.user:
+        messages.error(request, 'You cannot modify or delete your own active admin account here.')
+        return redirect('workshops:admin_dashboard')
+
+    if target_user.is_superuser:
+        messages.error(request, 'Superuser accounts cannot be modified or deleted from this panel.')
+        return redirect('workshops:admin_dashboard')
+
+    if action == 'toggle_staff':
+        target_user.is_staff = not target_user.is_staff
+        target_user.save(update_fields=['is_staff'])
+        role_label = 'Staff Coordinator' if target_user.is_staff else 'Participant'
+        messages.success(request, f'Updated {target_user.username} role to {role_label}.')
+    elif action == 'delete':
+        uname = target_user.username
+        target_user.delete()
+        messages.success(request, f'Removed user account "{uname}".')
+
+    return redirect('workshops:admin_dashboard')

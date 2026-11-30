@@ -16,9 +16,10 @@ python manage.py seed_workshops
 python manage.py runserver
 ```
 
-Sample seeded accounts (password: `PortalPass123!`):
-- `coordinator`
-- `ananya`
+Sample seeded accounts:
+- **Admin / Superuser (`/manage/login/` and `/admin/`)**: `admin` / `AdminPass123!`
+- **Staff Coordinator (`/manage/login/` and `/admin/`)**: `coordinator` / `PortalPass123!`
+- **Regular Participant (`/accounts/login/`)**: `ananya` / `PortalPass123!`
 
 ## Running Tests
 ```bash

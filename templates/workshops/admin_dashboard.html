@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Admin Console | CS Workshop Portal{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Department Admin &amp; Coordinator Console</h1>
+    <p class="page-sub">Full CRUD control over all workshops, submitted proposals, and registered portal accounts.</p>
+  </div>
+  <div class="actions-row">
+    <a href="{% url 'workshops:create' %}" class="btn btn-primary">+ Add Workshop</a>
+    <a href="/admin/" class="btn btn-secondary">Open Django Admin</a>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-box">
+    <strong>{{ stats.total_workshops }}</strong>
+    <span>Total Workshops</span>
+  </div>
+  <div class="stat-box">
+    <strong>{{ stats.upcoming_workshops }}</strong>
+    <span>Upcoming Sessions</span>
+  </div>
+  <div class="stat-box">
+    <strong>{{ stats.pending_proposals }}</strong>
+    <span>Pending Proposals</span>
+  </div>
+  <div class="stat-box">
+    <strong>{{ stats.total_users }}</strong>
+    <span>Registered Accounts</span>
+  </div>
+</div>
+
+<div class="card" style="padding: 0; overflow-x: auto;">
+  <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+    <h2 style="margin: 0; font-size: 1.08rem; color: var(--navy);">All Workshops ({{ workshops|length }})</h2>
+    <a href="{% url 'workshops:create' %}" class="btn btn-primary btn-sm">+ New Workshop</a>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Speaker</th>
+        <th>Date</th>
+        <th>Venue</th>
+        <th>Seats</th>
+        <th>Owner</th>
+        <th>CRUD Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ws in workshops %}
+        <tr>
+          <td>
+            <a href="{% url 'workshops:detail' ws.pk %}"><strong>{{ ws.title }}</strong></a><br>
+            <small style="color: var(--text-muted);">{{ ws.get_category_display }}</small>
+          </td>
+          <td>{{ ws.speaker_name }}</td>
+          <td style="white-space: nowrap;">{{ ws.session_date|date:"M d, Y" }}</td>
+          <td>{{ ws.venue }}</td>
+          <td style="white-space: nowrap;">{{ ws.registered_seats }} / {{ ws.seat_limit }}</td>
+          <td>{{ ws.created_by.username }}</td>
+          <td>
+            <div class="table-actions">
+              <a href="{% url 'workshops:detail' ws.pk %}" class="btn btn-secondary btn-sm">View</a>
+              <a href="{% url 'workshops:update' ws.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+              <form method="post" action="{% url 'workshops:delete' ws.pk %}" class="inline-form">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'workshops:admin_dashboard' %}">
+                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Delete workshop {{ ws.title|escapejs }}?');">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7">No workshops recorded.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card" style="padding: 0; overflow-x: auto;">
+  <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);">
+    <h2 style="margin: 0; font-size: 1.08rem; color: var(--navy);">Workshop Proposals ({{ proposals|length }})</h2>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Proposed Title</th>
+        <th>Proposer</th>
+        <th>Preferred Date</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for prop in proposals %}
+        <tr>
+          <td><strong>{{ prop.proposed_title }}</strong></td>
+          <td>{{ prop.proposer_name }}<br><small style="color: var(--text-muted);">{{ prop.proposer_email }}</small></td>
+          <td style="white-space: nowrap;">{{ prop.preferred_date|date:"M d, Y" }}</td>
+          <td>
+            {% if prop.status == 'approved' %}
+              <span class="badge badge-open">Approved</span>
+            {% elif prop.status == 'scheduled' %}
+              <span class="badge badge-upcoming">Scheduled</span>
+            {% else %}
+              <span class="badge badge-today">Pending Review</span>
+            {% endif %}
+          </td>
+          <td>
+            <form method="post" action="{% url 'workshops:admin_proposal_action' prop.pk %}" class="table-actions">
+              {% csrf_token %}
+              <button type="submit" name="action" value="approve" class="btn btn-secondary btn-sm">Approve</button>
+              <button type="submit" name="action" value="schedule" class="btn btn-secondary btn-sm">Schedule</button>
+              <button type="submit" name="action" value="delete" class="btn btn-danger btn-sm" onclick="return confirm('Delete this proposal?');">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">No proposals submitted yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card" style="padding: 0; overflow-x: auto;">
+  <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);">
+    <h2 style="margin: 0; font-size: 1.08rem; color: var(--navy);">Registered Users &amp; Staff Roles ({{ users|length }})</h2>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>User</th>
+        <th>Email</th>
+        <th>Department</th>
+        <th>Role</th>
+        <th>Admin Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+        <tr>
+          <td>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              {% if u.profile.avatar %}
+                <img src="{{ u.profile.avatar.url }}" alt="{{ u.username }}" class="avatar-sm">
+              {% else %}
+                <span class="avatar-sm avatar-fallback">{{ u.profile.initials }}</span>
+              {% endif %}
+              <div>
+                <strong>{{ u.username }}</strong><br>
+                <small style="color: var(--text-muted);">{{ u.get_full_name|default:"-" }}</small>
+              </div>
+            </div>
+          </td>
+          <td>{{ u.email|default:"-" }}</td>
+          <td>{{ u.profile.department|default:"Computer Science" }}</td>
+          <td>
+            {% if u.is_superuser %}
+              <span class="badge badge-today">Superuser</span>
+            {% elif u.is_staff %}
+              <span class="badge badge-upcoming">Staff Coordinator</span>
+            {% else %}
+              <span class="badge badge-cat">Participant</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if u == request.user %}
+              <span style="font-size: 0.82rem; color: var(--text-muted);">Current session</span>
+            {% elif u.is_superuser %}
+              <span style="font-size: 0.82rem; color: var(--text-muted);">Protected superuser</span>
+            {% else %}
+              <form method="post" action="{% url 'workshops:admin_user_action' u.pk %}" class="table-actions">
+                {% csrf_token %}
+                <button type="submit" name="action" value="toggle_staff" class="btn btn-secondary btn-sm">
+                  {% if u.is_staff %}Revoke Staff{% else %}Make Coordinator{% endif %}
+                </button>
+                <button type="submit" name="action" value="delete" class="btn btn-danger btn-sm" onclick="return confirm('Delete user {{ u.username|escapejs }}?');">Delete User</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

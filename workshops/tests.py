@@ -150,3 +150,61 @@ class WorkshopPortalTests(TestCase):
         )
         self.assertRedirects(resp, reverse('workshops:proposals'))
         self.assertTrue(WorkshopProposal.objects.filter(proposed_title='Intro to WebAssembly').exists())
+
+    def test_admin_login_and_dashboard_actions(self):
+        admin_user = User.objects.create_superuser(
+            username='portal_admin',
+            email='admin@cs.campus.edu',
+            password='AdminPassword123!',
+            first_name='Department',
+            last_name='Admin',
+        )
+        self.assertEqual(admin_user.profile.initials, 'DA')
+
+        # Non-staff user is rejected on admin login
+        bad_login = self.client.post(
+            reverse('workshops:admin_login'),
+            {'username': 'student2', 'password': 'Password123!'},
+        )
+        self.assertEqual(bad_login.status_code, 200)
+        self.assertContains(bad_login, 'Admin/Coordinator privileges')
+
+        # Staff/superuser can log in and manage proposals, workshops, and users
+        ok_login = self.client.post(
+            reverse('workshops:admin_login'),
+            {'username': 'portal_admin', 'password': 'AdminPassword123!'},
+        )
+        self.assertRedirects(ok_login, reverse('workshops:admin_dashboard'))
+
+        prop = WorkshopProposal.objects.create(
+            proposer_name='Test Proposer',
+            proposer_email='prop@cs.campus.edu',
+            proposed_title='Rust Async Primer',
+            preferred_date=self.future_date,
+            duration_hours=Decimal('1.5'),
+            expected_seats=25,
+            abstract='Introduction to Tokio tasks and async streams in Rust.',
+        )
+        self.client.post(
+            reverse('workshops:admin_proposal_action', args=[prop.pk]),
+            {'action': 'approve'},
+        )
+        prop.refresh_from_db()
+        self.assertEqual(prop.status, 'approved')
+
+        self.client.post(
+            reverse('workshops:admin_user_action', args=[self.other.pk]),
+            {'action': 'toggle_staff'},
+        )
+        self.other.refresh_from_db()
+        self.assertTrue(self.other.is_staff)
+
+        ws = self._create_workshop(idx=9, owner=self.owner)
+        # Admin can edit and delete another user's workshop
+        self.assertEqual(self.client.get(reverse('workshops:update', args=[ws.pk])).status_code, 200)
+        del_resp = self.client.post(
+            reverse('workshops:delete', args=[ws.pk]),
+            {'next': reverse('workshops:admin_dashboard')},
+        )
+        self.assertRedirects(del_resp, reverse('workshops:admin_dashboard'))
+        self.assertFalse(Workshop.objects.filter(pk=ws.pk).exists())

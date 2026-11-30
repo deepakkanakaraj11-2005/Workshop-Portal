@@ -12,17 +12,35 @@ class Command(BaseCommand):
     help = 'Populate sample workshops and proposals for local testing and demo.'
 
     def handle(self, *args, **options):
+        admin_user, a_created = User.objects.get_or_create(
+            username='admin',
+            defaults={
+                'first_name': 'Department',
+                'last_name': 'Admin',
+                'email': 'admin@cs.campus.edu',
+                'is_staff': True,
+                'is_superuser': True,
+            },
+        )
+        if a_created:
+            admin_user.set_password('AdminPass123!')
+            admin_user.save()
+
         coord, created = User.objects.get_or_create(
             username='coordinator',
             defaults={
                 'first_name': 'Rohan',
                 'last_name': 'Menon',
                 'email': 'rohan.menon@cs.campus.edu',
+                'is_staff': True,
             },
         )
         if created:
             coord.set_password('PortalPass123!')
             coord.save()
+        elif not coord.is_staff:
+            coord.is_staff = True
+            coord.save(update_fields=['is_staff'])
 
         speaker_user, s_created = User.objects.get_or_create(
             username='ananya',
